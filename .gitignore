@@ -1,0 +1,4 @@
+.env
+.agentfw/
+__pycache__/
+*.pyc

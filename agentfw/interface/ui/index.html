@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Dashboard · agentfw</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="#4060f6" d="M18 1 35 10 18 19 1 10Z"/>
+        <path fill="#7692ff" d="M1 15 18 24 35 15V21L18 30 1 21Z"/>
+        <path fill="#294bd9" d="M1 24 18 33 35 24V27L18 36 1 27Z"/>
+      </svg>AgentFW
+    </div>
+    <div id="workspace"></div>
+    <nav id="nav" aria-label="Main"></nav>
+    <div id="sidebarFoot"></div>
+  </aside>
+  <button id="shade" aria-label="Close navigation" data-action="menu"></button>
+  <div id="shell">
+    <header>
+      <div id="breadcrumb" class="inline"></div>
+      <div class="inline" id="controls">
+        <span id="connection" role="status">Connecting…</span>
+        <div class="divider"></div>
+        <span id="actions" class="inline"></span>
+      </div>
+    </header>
+    <main>
+      <div id="heading" class="spread"></div>
+      <div id="notice" role="alert"></div>
+      <div id="banner"></div>
+      <div id="filters"></div>
+      <div id="page" aria-live="off"></div>
+    </main>
+  </div>
+  <dialog id="modal"><div class="spread"><h2 id="dialogTitle"></h2><button data-action="close" class="icon" aria-label="Close">×</button></div><div id="dialogBody"></div><div id="dialogError" role="alert"></div></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website API catalog</title>
+<meta name="claude:search" content="A searchable catalog of about 240 APIs and services for building a real website: AI models, hosting, databases, auth, payments, email, storage, maps, search, analytics and free public data. Filter by category or by pricing type (permanent free tier, signup credit, paid, open source, no key needed). Rows show what each service does and its reported free tier, with flags where sources disagree. Styled like a newspaper reference table on a pale pink ground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f2,#261d19);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#5b524e,#b9aca6);--line:light-dark(#efc8bd,#3d302b);--teal:light-dark(#0d7680,#5cc0c9);--claret:light-dark(#990f3d,#ec7c9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 12px}
+h2{font-weight:800;font-size:clamp(22px,3vw,30px);line-height:1.1;margin:0 0 14px}
+h3{font-weight:800;font-size:20px;margin:28px 0 8px;padding-top:12px;border-top:2px solid var(--ink)}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--teal)}
+.lede{font-size:18px;color:var(--mute)}
+.stack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:2px;background:var(--ink);border:2px solid var(--ink);margin-top:20px}
+.stack-grid div{background:var(--card);padding:14px}
+.stack-grid b{display:block;font-size:13px;color:var(--claret);font-weight:600}
+.stack-grid span{font-weight:800;font-size:18px;display:block;line-height:1.2}
+.stack-grid small{color:var(--mute);font-size:13px;display:block;margin-top:4px}
+.tools{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--ink);padding-block:12px}
+input{font:inherit;font-size:16px;width:100%;max-width:520px;min-height:44px;padding:8px 12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:0}
+input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+button{font:inherit;font-size:14px;min-height:44px;padding:6px 12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:0}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button i{font-style:normal;opacity:.7;margin-left:4px}
+.count{font-size:14px;color:var(--mute);margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .n{font-weight:800;font-size:17px}
+.row .n a{color:var(--ink);text-decoration-color:var(--teal)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;margin:4px 6px 0 0;border:1.5px solid currentColor}
+.t-free{color:var(--teal)}.t-credit{color:var(--claret)}.t-paid{color:var(--mute)}.t-oss{color:var(--ink)}.t-nokey{color:var(--teal)}
+.v{font-size:13px;font-weight:600;color:var(--claret)}
+.ft{font-weight:600}
+.d{color:var(--mute);font-size:15px}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+.notes li{margin-bottom:6px;max-width:75ch}
+.src{columns:2 300px;font-size:14px;padding-left:18px}
+.src li{break-inside:avoid;margin-bottom:4px}
+.empty{padding:24px 0;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>A real website can run on free tiers, if you pick the right ones</h1>
+<p class="lede">239 APIs and services for building and running a real website, grouped by job. Free-tier figures were collected on 17 December 2026 from comparison sites and vendor pages. They change often and sources often disagree, so rows marked "check pricing" need a look at the vendor's own page.</p>
+<h2>A $0 starter stack</h2>
+<div class="stack-grid" id="stack"></div>
+</div>
+</header>
+
+<nav class="tools band" aria-label="Filters">
+<div class="wrap">
+<label for="q" class="count">Search name, use or free tier</label><br>
+<input id="q" type="search" placeholder="e.g. email, postgres, upi, no key" autocomplete="off">
+<div class="chips" id="types" role="group" aria-label="Pricing type"></div>
+<div class="chips" id="cats" role="group" aria-label="Category"></div>
+<div class="count" id="count"></div>
+</div>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<div class="wrap" id="list"></div>
+</main>
+
+<section class="band">
+<div class="wrap">
+<h2>Before you build on any of these</h2>
+<ul class="notes">
+<li><b>Treat free AI inference as prototyping capacity.</b> Several providers changed or dropped free API access in late 2026, according to the comparison sites. Put a gateway with fallback between your site and any one provider.</li>
+<li><b>Check commercial-use terms.</b> Vercel Hobby, MapTiler's free plan and several data APIs (Open-Meteo, TMDB) are for non-commercial use only.</li>
+<li><b>Know what happens when you pass the limit.</b> Some free tiers pause your project or site (Supabase, Netlify) and some expire (Render's free database). Others start billing a card you added.</li>
+<li><b>Keep keys on the server.</b> Payment, email, AI and database keys belong in server-side environment variables, never in browser code.</li>
+<li><b>Self-hosted open source has no quota,</b> but you pay in server cost and upkeep.</li>
+</ul>
+<h2 style="margin-top:28px">Sources</h2>
+<ul class="src" id="src"></ul>
+</div>
+</section>
+
+<script>
+{
+const T={free:"Free tier",credit:"Signup credit / trial",paid:"Paid",oss:"Open source",nokey:"No key needed"};
+const STACK=[
+["Hosting","Cloudflare Pages + Workers","Static site plus serverless API"],
+["Database + auth + storage","Supabase","Postgres, 50k monthly users, file storage"],
+["Large files","Cloudflare R2","10 GB, no egress fees"],
+["Email","Resend or Brevo","Sign-up and receipt emails"],
+["Payments","Stripe or Razorpay","Razorpay for UPI and India"],
+["Bot protection","Cloudflare Turnstile","CAPTCHA alternative"],
+["Analytics + errors","PostHog + Sentry","Usage, replays, crash reports"],
+["AI features","Gemini, Groq, OpenRouter","Behind a fallback gateway"],
+["Web search for agents","Tavily or Jina Reader","Search and page-to-text"]];
+// [category, name, what it does, free tier / price, type, needs check, url]
+const D=[
+["AI models","NVIDIA NIM","Hosted open models (Llama, Nemotron, DeepSeek) behind an OpenAI-compatible API","Free endpoints for prototyping, about 40 requests/min reported; production needs NVIDIA AI Enterprise","credit",0,"https://build.nvidia.com"],
+["AI models","Google Gemini API","Gemini models for text, vision, code, embeddings","Free tier on Flash-class models; limits per project, shown in AI Studio. Free-tier prompts may be used to improve Google products","free",0,"https://ai.google.dev"],
+["AI models","Groq","Very fast inference of open models, Whisper speech-to-text","Permanent free tier; daily caps per model, figures disagree between sources","free",1,"https://console.groq.com"],
+["AI models","OpenRouter","One API key for hundreds of models from many providers","Free models: 20 requests/min, 50/day; 1,000/day after buying $10 of credits","free",0,"https://openrouter.ai"],
+["AI models","Cerebras Inference","Very fast open-model inference","Sources disagree on whether a free tier still exists","free",1,"https://www.cerebras.ai"],
+["AI models","Mistral API","Mistral and Codestral models","One source says free-account API calls stopped in Nov 2026","credit",1,"https://mistral.ai"],
+["AI models","Hugging Face Inference Providers","Run hub models through partner providers","One source says free-account API calls stopped in Nov 2026","credit",1,"https://huggingface.co"],
+["AI models","GitHub Models","Try OpenAI, Llama, Mistral and others with a GitHub token","Free for prototyping with rate limits","free",1,"https://github.com/marketplace/models"],
+["AI models","Cloudflare Workers AI","Open models running on Cloudflare's edge","Daily free allocation on Workers","free",1,"https://developers.cloudflare.com/workers-ai"],
+["AI models","Together AI","Hosted open models, fine-tuning","Pay per token","paid",1,"https://www.together.ai"],
+["AI models","Fireworks AI","Fast hosted open models","Pay per token","paid",1,"https://fireworks.ai"],
+["AI models","DeepInfra","Low-cost hosted open models","Pay per token","paid",1,"https://deepinfra.com"],
+["AI models","OpenAI API","GPT models, embeddings, images, speech","Pay per token","paid",0,"https://platform.openai.com"],
+["AI models","Anthropic Claude API","Claude models for chat, code and agents","Pay per token","paid",0,"https://www.anthropic.com/api"],
+["AI models","Ollama","Run open models on your own machine, OpenAI-compatible API","Free; limited by your hardware","oss",0,"https://ollama.com"],
+["AI models","llama.cpp","Fast local inference of quantized models","Free; runs on CPU or GPU","oss",0,"https://github.com/ggml-org/llama.cpp"],
+["AI models","vLLM","High-throughput serving of open models on your own GPUs","Free; needs GPU servers","oss",0,"https://github.com/vllm-project/vllm"],
+["AI models","Jina Embeddings","Text and multimodal embeddings, rerankers","Free trial tokens, then paid","credit",1,"https://jina.ai"],
+["AI models","Voyage AI","Embeddings and rerankers for retrieval","Free token allowance, then paid","credit",1,"https://www.voyageai.com"],
+["AI models","Cohere","Command models, embeddings, rerank","Trial key with rate limits, not for production","credit",1,"https://cohere.com"],
+["AI models","sentence-transformers","Local embedding models","Free, runs locally","oss",0,"https://www.sbert.net"],
+
+["Web search and scraping","Tavily","Search API built for AI agents, returns cleaned content","1,000 free credits/month; about $8 per 1,000 after","free",0,"https://tavily.com"],
+["Web search and scraping","Exa","Neural web search and page contents","$10 signup credit, about 1,000 searches","credit",0,"https://exa.ai"],
+["Web search and scraping","Brave Search API","Independent web index","Free plan reportedly replaced by about $5/month credit, card required; sources conflict","credit",1,"https://brave.com/search/api"],
+["Web search and scraping","Serper","Google search results as JSON","2,500 free queries on signup, then about $0.30 per 1,000; links and snippets only","credit",0,"https://serper.dev"],
+["Web search and scraping","Firecrawl","Crawl and scrape sites into clean Markdown","1,000 free credits/month; can self-host","free",0,"https://www.firecrawl.dev"],
+["Web search and scraping","Jina Reader","Turn any URL into LLM-ready text (r.jina.ai)","Free for basic use, no key required","nokey",0,"https://jina.ai/reader"],
+["Web search and scraping","Parallel","Web search API and MCP server for agents","Reported free search at individual-use rate limits, no key","free",1,"https://parallel.ai"],
+["Web search and scraping","SearXNG","Self-hosted metasearch engine with a JSON API","Free; self-host","oss",0,"https://github.com/searxng/searxng"],
+["Web search and scraping","Crawl4AI","Open-source crawler for LLM pipelines","Free; self-host","oss",0,"https://github.com/unclecode/crawl4ai"],
+["Web search and scraping","Playwright","Headless browser automation","Free","oss",0,"https://playwright.dev"],
+["Web search and scraping","Common Crawl","Petabyte-scale open web crawl dataset","Free dataset","nokey",0,"https://commoncrawl.org"],
+
+["Hosting and deploy","Cloudflare Pages","Static and full-stack sites on Cloudflare's network","Free with unlimited static bandwidth","free",0,"https://pages.cloudflare.com"],
+["Hosting and deploy","Cloudflare Workers","Serverless functions at the edge, plus KV, D1, Queues","Free daily request allowance","free",1,"https://workers.cloudflare.com"],
+["Hosting and deploy","Vercel","Next.js and frontend hosting with serverless functions","Hobby plan free but non-commercial only","free",0,"https://vercel.com"],
+["Hosting and deploy","Netlify","Frontend hosting, functions, forms","300 credits/month; sites pause when they run out","free",0,"https://www.netlify.com"],
+["Hosting and deploy","Render","Web services, workers, Postgres","Free web service sleeps when idle; free database expires; Starter $7/month","free",0,"https://render.com"],
+["Hosting and deploy","Railway","Deploy apps and databases from a repo","Reported not free for new users from Nov 2026; earlier a $5 trial credit","credit",1,"https://railway.com"],
+["Hosting and deploy","Fly.io","Run containers close to users","Reported not free for new users from Nov 2026","paid",1,"https://fly.io"],
+["Hosting and deploy","Koyeb","Serverless containers","Reported not free for new users from Nov 2026","paid",1,"https://www.koyeb.com"],
+["Hosting and deploy","Deno Deploy","Serverless JavaScript and TypeScript","Reported not free for new users from Nov 2026","paid",1,"https://deno.com/deploy"],
+["Hosting and deploy","GitHub Pages","Static sites from a repository","Free for public repositories","free",0,"https://pages.github.com"],
+["Hosting and deploy","Firebase Hosting","Static hosting with CDN","Free Spark plan quota","free",1,"https://firebase.google.com/products/hosting"],
+["Hosting and deploy","Appwrite Sites","Hosting alongside Appwrite backend","Free tier","free",1,"https://appwrite.io"],
+["Hosting and deploy","Oracle Cloud Always Free","Small always-free VMs and databases","Always Free resources; card needed at signup","free",1,"https://www.oracle.com/cloud/free"],
+["Hosting and deploy","Coolify","Self-hosted Heroku-style PaaS on your own server","Free; you pay for the server","oss",0,"https://coolify.io"],
+["Hosting and deploy","Dokploy","Self-hosted deploy platform with Docker","Free; you pay for the server","oss",0,"https://dokploy.com"],
+["Hosting and deploy","Hetzner Cloud","Low-cost virtual servers","Paid, hourly billing","paid",0,"https://www.hetzner.com/cloud"],
+["Hosting and deploy","DigitalOcean","VPS, managed databases, App Platform","Paid","paid",0,"https://www.digitalocean.com"],
+
+["Database and backend","Supabase","Postgres, auth, storage, realtime, edge functions","Free: 2 projects, paused after a week idle, 0.5 GB database, 50k monthly users; Pro $25/month","free",0,"https://supabase.com"],
+["Database and backend","Neon","Serverless Postgres that scales to zero, branching","Free: many projects, 0.5 GB each, monthly compute-hour cap","free",0,"https://neon.com"],
+["Database and backend","Turso","Edge SQLite (libSQL)","Large free allowance; figures conflict, and one source says it is joining Supabase","free",1,"https://turso.tech"],
+["Database and backend","Firebase","Firestore, auth, functions, messaging","Spark plan free; Cloud Storage reportedly removed from Spark in Feb 2026","free",1,"https://firebase.google.com"],
+["Database and backend","MongoDB Atlas","Hosted MongoDB","Free shared cluster (M0)","free",1,"https://www.mongodb.com/atlas"],
+["Database and backend","Appwrite","Open-source backend: database, auth, storage, functions","Cloud free tier; or self-host","oss",1,"https://appwrite.io"],
+["Database and backend","PocketBase","Single-file backend: SQLite, auth, files, realtime","Free; self-host","oss",0,"https://pocketbase.io"],
+["Database and backend","Convex","Reactive backend database with functions","Free tier","free",1,"https://www.convex.dev"],
+["Database and backend","Upstash Redis","Serverless Redis for caching, rate limits, sessions","Free: about 256 MB; command limit figures disagree","free",1,"https://upstash.com"],
+["Database and backend","CockroachDB Cloud","Distributed Postgres-compatible SQL","Free serverless allowance","free",1,"https://www.cockroachlabs.com"],
+["Database and backend","Xata","Postgres platform with branching","Free tier","free",1,"https://xata.io"],
+["Database and backend","SQLite","Embedded database, ideal for small sites","Free","oss",0,"https://sqlite.org"],
+["Database and backend","PostgreSQL","Self-hosted relational database","Free","oss",0,"https://www.postgresql.org"],
+["Database and backend","Hasura","Instant GraphQL over Postgres","Cloud free tier; or self-host","oss",1,"https://hasura.io"],
+
+["Auth and identity","Clerk","Drop-in sign-in UI, users, organizations","50,000 monthly retained users free (since Feb 2026)","free",0,"https://clerk.com"],
+["Auth and identity","Auth0","Hosted identity, SSO, MFA","25,000 monthly active users free","free",0,"https://auth0.com"],
+["Auth and identity","Supabase Auth","Email, OAuth, magic links on Supabase","50,000 monthly active users free","free",0,"https://supabase.com/auth"],
+["Auth and identity","Firebase Authentication","Email, phone, social sign-in","50,000 monthly active users; only 50 for SAML/OIDC","free",0,"https://firebase.google.com/products/auth"],
+["Auth and identity","Kinde","Auth, user management, feature flags","10,500 monthly active users free","free",0,"https://kinde.com"],
+["Auth and identity","WorkOS AuthKit","Auth with enterprise SSO add-ons","First 1 million active users free; SSO is paid","free",0,"https://workos.com"],
+["Auth and identity","Better Auth","TypeScript auth library you run in your own app","Free; self-hosted","oss",0,"https://www.better-auth.com"],
+["Auth and identity","Auth.js","Auth library for Next.js and other frameworks","Free","oss",0,"https://authjs.dev"],
+["Auth and identity","Keycloak","Self-hosted identity server, SSO, OIDC","Free; self-host","oss",0,"https://www.keycloak.org"],
+["Auth and identity","Ory","Open-source identity and permissions","Self-host free; cloud plans","oss",1,"https://www.ory.sh"],
+["Auth and identity","Sign in with Google","Google OAuth / Identity Services","Free","free",0,"https://developers.google.com/identity"],
+["Auth and identity","GitHub OAuth","Sign in with GitHub","Free","free",0,"https://docs.github.com/en/apps/oauth-apps"],
+
+["Payments","Stripe","Cards, wallets, subscriptions, invoices","About 2.9% + 30¢ per US card charge; you handle sales tax. Managed Payments (merchant of record) in preview","paid",0,"https://stripe.com"],
+["Payments","Razorpay","India payments: UPI, cards, netbanking, subscriptions","Per-transaction fee; check current pricing","paid",1,"https://razorpay.com"],
+["Payments","Cashfree Payments","India payment gateway and payouts","Per-transaction fee","paid",1,"https://www.cashfree.com"],
+["Payments","PayU","Payments in India and other emerging markets","Per-transaction fee","paid",1,"https://payu.in"],
+["Payments","PhonePe Payment Gateway","UPI-first payments for India","Per-transaction fee","paid",1,"https://www.phonepe.com/business-solutions/payment-gateway"],
+["Payments","Paddle","Merchant of record: handles global sales tax","About 5% + 50¢ per transaction","paid",0,"https://www.paddle.com"],
+["Payments","Lemon Squeezy","Merchant of record for digital products (owned by Stripe)","About 5% + 50¢ per transaction","paid",0,"https://www.lemonsqueezy.com"],
+["Payments","Polar","Open-source merchant of record for developers","About 4% + 40¢ per transaction","oss",0,"https://polar.sh"],
+["Payments","Creem","Merchant of record for SaaS","About 3.9% + 40¢ per transaction","paid",0,"https://www.creem.io"],
+["Payments","PayPal / Braintree","PayPal, Venmo and card checkout","Per-transaction fee","paid",0,"https://developer.paypal.com"],
+
+["Email","Resend","Developer email API with React Email","3,000 emails/month free; one source reports a 100/day cap","free",0,"https://resend.com"],
+["Email","Brevo","Transactional and marketing email, SMS","300 emails/day free","free",0,"https://www.brevo.com"],
+["Email","Mailjet","Transactional and marketing email","200 emails/day free","free",0,"https://www.mailjet.com"],
+["Email","Postmark","High-deliverability transactional email","100 emails/month free; from $15/month for 10,000","free",0,"https://postmarkapp.com"],
+["Email","Amazon SES","Low-cost bulk and transactional email","Free plan about 100/day reported, then cheap pay-as-you-go","free",1,"https://aws.amazon.com/ses"],
+["Email","Mailgun","Email API with inbound routing","100 emails/day reported (single source)","free",1,"https://www.mailgun.com"],
+["Email","SendGrid","Twilio's email API","Permanent free tier retired May 2025; 60-day trial","credit",0,"https://sendgrid.com"],
+["Email","React Email","Build email templates as React components","Free","oss",0,"https://react.email"],
+
+["SMS, chat and notifications","Twilio","SMS, voice, WhatsApp, verify codes","Trial credit, then per message","credit",1,"https://www.twilio.com"],
+["SMS, chat and notifications","Vonage","SMS, voice, video APIs","Trial credit, then per message","credit",1,"https://developer.vonage.com"],
+["SMS, chat and notifications","Plivo","SMS and voice API","Per message","paid",1,"https://www.plivo.com"],
+["SMS, chat and notifications","MSG91","SMS, OTP and WhatsApp for India","Per message","paid",1,"https://msg91.com"],
+["SMS, chat and notifications","WhatsApp Cloud API","Send WhatsApp messages from Meta's platform","Per-message pricing by category","paid",1,"https://developers.facebook.com/docs/whatsapp"],
+["SMS, chat and notifications","Telegram Bot API","Bots and notifications in Telegram","Free","free",0,"https://core.telegram.org/bots/api"],
+["SMS, chat and notifications","Discord webhooks","Post alerts into a Discord channel","Free","free",0,"https://discord.com/developers/docs"],
+["SMS, chat and notifications","Slack API","Bots, webhooks and alerts in Slack","Free","free",0,"https://api.slack.com"],
+["SMS, chat and notifications","Firebase Cloud Messaging","Push notifications to web and mobile","Free","free",0,"https://firebase.google.com/products/cloud-messaging"],
+["SMS, chat and notifications","OneSignal","Push, email and in-app messaging","Free tier","free",1,"https://onesignal.com"],
+["SMS, chat and notifications","Web Push (VAPID)","Browser standard for push notifications","Free, no vendor","nokey",0,"https://developer.mozilla.org/en-US/docs/Web/API/Push_API"],
+["SMS, chat and notifications","Novu","Open-source notification infrastructure","Free self-host; cloud free tier","oss",1,"https://novu.co"],
+
+["Storage and media","Cloudflare R2","S3-compatible object storage","10 GB, 1M write and 10M read operations/month free; no egress fees","free",0,"https://www.cloudflare.com/developer-platform/products/r2"],
+["Storage and media","Backblaze B2","S3-compatible storage","First 10 GB free; free egress up to 3x stored data; free via Cloudflare","free",0,"https://www.backblaze.com/cloud-storage"],
+["Storage and media","Cloudinary","Image and video upload, transforms, CDN","25 credits/month free","free",0,"https://cloudinary.com"],
+["Storage and media","UploadThing","File uploads for TypeScript apps","About 2 GB free reported","free",1,"https://uploadthing.com"],
+["Storage and media","ImageKit","Image CDN and transformations","Free tier","free",1,"https://imagekit.io"],
+["Storage and media","Supabase Storage","Files with access rules tied to auth","Included in Supabase free plan","free",1,"https://supabase.com/storage"],
+["Storage and media","Mux","Video hosting, streaming, analytics","Paid; usage-based","paid",1,"https://www.mux.com"],
+["Storage and media","Cloudflare Stream / Images","Video and image delivery","Paid","paid",1,"https://www.cloudflare.com/developer-platform/products/cloudflare-stream"],
+["Storage and media","MinIO","Self-hosted S3-compatible storage","Free; self-host","oss",0,"https://min.io"],
+
+["Search","Algolia","Hosted instant search","Free tier","free",1,"https://www.algolia.com"],
+["Search","Meilisearch","Fast typo-tolerant search engine","Self-host free, no limits; cloud paid","oss",0,"https://www.meilisearch.com"],
+["Search","Typesense","Open-source search engine","Self-host free; cloud free tier about 100 searches/hour","oss",0,"https://typesense.org"],
+["Search","Orama","Search and RAG that runs in the browser or edge","Free library","oss",0,"https://orama.com"],
+["Search","Pagefind","Static-site search built at deploy time","Free","oss",0,"https://pagefind.app"],
+["Search","SQLite FTS5 / Postgres full-text","Built-in full-text search in your database","Free","oss",0,"https://sqlite.org/fts5.html"],
+
+["Vector databases","Qdrant Cloud","Vector search for RAG and recommendations","Free forever cluster, about 1M 768-dim vectors","free",0,"https://qdrant.tech"],
+["Vector databases","Pinecone","Managed serverless vector database","Free Starter; Builder $20/month","free",0,"https://www.pinecone.io"],
+["Vector databases","pgvector","Vector search inside Postgres (Supabase, Neon)","Free with your database","oss",0,"https://github.com/pgvector/pgvector"],
+["Vector databases","Weaviate","Vector database with hybrid search","Self-host free; cloud trial","oss",1,"https://weaviate.io"],
+["Vector databases","Chroma","Embedding database for AI apps","Free; cloud plans","oss",1,"https://www.trychroma.com"],
+["Vector databases","LanceDB","Embedded vector database","Free","oss",0,"https://lancedb.com"],
+["Vector databases","FAISS","Vector similarity library from Meta","Free","oss",0,"https://github.com/facebookresearch/faiss"],
+
+["Realtime and collaboration","Supabase Realtime","Live database changes, presence, broadcast","Included in Supabase free plan","free",1,"https://supabase.com/realtime"],
+["Realtime and collaboration","Pusher Channels","Hosted WebSockets","Free sandbox tier","free",1,"https://pusher.com"],
+["Realtime and collaboration","Ably","Realtime messaging and presence","Free tier","free",1,"https://ably.com"],
+["Realtime and collaboration","Liveblocks","Multiplayer cursors, comments, shared state","Free tier","free",1,"https://liveblocks.io"],
+["Realtime and collaboration","PartyKit","Realtime servers on Cloudflare","Runs on Workers free tier","free",1,"https://www.partykit.io"],
+["Realtime and collaboration","Socket.IO","WebSocket library for your own server","Free","oss",0,"https://socket.io"],
+["Realtime and collaboration","Yjs","CRDTs for collaborative editing","Free","oss",0,"https://yjs.dev"],
+
+["Analytics and monitoring","PostHog","Product analytics, replays, flags, surveys, errors","1M events, 5k replays, 1M flag requests/month free","free",0,"https://posthog.com"],
+["Analytics and monitoring","Sentry","Error and performance monitoring","Developer plan: 1 user, 5k errors/month","free",0,"https://sentry.io"],
+["Analytics and monitoring","Google Analytics 4","Web analytics","Free","free",0,"https://analytics.google.com"],
+["Analytics and monitoring","Cloudflare Web Analytics","Privacy-first page analytics","Free","free",0,"https://www.cloudflare.com/web-analytics"],
+["Analytics and monitoring","Umami","Privacy-friendly analytics","Free self-host; cloud plans","oss",1,"https://umami.is"],
+["Analytics and monitoring","Plausible","Lightweight privacy analytics","Self-host free; cloud paid","oss",0,"https://plausible.io"],
+["Analytics and monitoring","GoatCounter","Simple open-source analytics","Free for small sites","oss",1,"https://www.goatcounter.com"],
+["Analytics and monitoring","UptimeRobot","Uptime monitoring and status pages","Free tier","free",1,"https://uptimerobot.com"],
+["Analytics and monitoring","Better Stack","Uptime, logs, incident alerts","Free tier","free",1,"https://betterstack.com"],
+["Analytics and monitoring","Grafana Cloud","Metrics, logs, traces","Free tier","free",1,"https://grafana.com"],
+["Analytics and monitoring","OpenTelemetry","Vendor-neutral tracing and metrics standard","Free","oss",0,"https://opentelemetry.io"],
+
+["Maps and location","Google Maps Platform","Maps, places, routes, geocoding","About 10k free calls per product/month (older sources: $200 credit); billing account needed","free",1,"https://mapsplatform.google.com"],
+["Maps and location","Mapbox","Custom maps, geocoding, directions","50k web map loads, 100k geocodes, 100k directions/month free","free",0,"https://www.mapbox.com"],
+["Maps and location","Geoapify","Maps, geocoding, routing on OpenStreetMap","3,000 requests/day free, commercial use allowed, no card","free",0,"https://www.geoapify.com"],
+["Maps and location","MapTiler","Map tiles and geocoding","Free plan is non-commercial; limits differ by source","free",1,"https://www.maptiler.com"],
+["Maps and location","Nominatim (OpenStreetMap)","Geocoding from OSM data","Public server: 1 request/second, light use; self-host for more","nokey",0,"https://nominatim.org"],
+["Maps and location","Leaflet / MapLibre GL","Open-source map display libraries","Free","oss",0,"https://leafletjs.com"],
+["Maps and location","Geocodio","US and Canada geocoding","2,500 lookups/day free","free",0,"https://www.geocod.io"],
+["Maps and location","Stadia Maps","Hosted OSM map tiles","Free for non-commercial use","free",1,"https://stadiamaps.com"],
+["Maps and location","ipinfo","IP address to location","Free tier","free",1,"https://ipinfo.io"],
+
+["Speech, voice and translation","Deepgram","Speech-to-text and text-to-speech","$200 signup credit","credit",0,"https://deepgram.com"],
+["Speech, voice and translation","AssemblyAI","Speech-to-text with audio intelligence","$50 signup credit","credit",0,"https://www.assemblyai.com"],
+["Speech, voice and translation","ElevenLabs","Realistic text-to-speech, speech-to-text, dubbing","About 10,000 credits/month free","free",0,"https://elevenlabs.io"],
+["Speech, voice and translation","Groq Whisper","Fast hosted Whisper transcription","Permanent free quota","free",1,"https://console.groq.com"],
+["Speech, voice and translation","Google Cloud Text-to-Speech","Text-to-speech in many languages","Standard voices about 4M characters/month free","free",1,"https://cloud.google.com/text-to-speech"],
+["Speech, voice and translation","DeepL API","High-quality machine translation","API Free plan commonly listed at 500k characters/month; not confirmed in this search","free",1,"https://www.deepl.com/pro-api"],
+["Speech, voice and translation","LibreTranslate","Self-hosted translation API","Free; self-host","oss",0,"https://libretranslate.com"],
+["Speech, voice and translation","Whisper / faster-whisper","Local speech-to-text","Free","oss",0,"https://github.com/openai/whisper"],
+["Speech, voice and translation","Piper","Local neural text-to-speech","Free","oss",0,"https://github.com/rhasspy/piper"],
+
+["Images and media generation","Unsplash API","Free high-quality photos","Free with attribution; low demo rate limit until approved","free",0,"https://unsplash.com/developers"],
+["Images and media generation","Pexels API","Free stock photos and videos","Free","free",0,"https://www.pexels.com/api"],
+["Images and media generation","Pixabay API","Free images, vectors, video","Free","free",0,"https://pixabay.com/api/docs"],
+["Images and media generation","Lorem Picsum","Placeholder images by URL","Free, no key","nokey",0,"https://picsum.photos"],
+["Images and media generation","DiceBear","Generated avatars by URL","Free, no key","nokey",0,"https://www.dicebear.com"],
+["Images and media generation","Replicate","Run image, video and audio models by API","Pay per second of compute","paid",0,"https://replicate.com"],
+["Images and media generation","fal.ai","Fast hosted image and video generation","Pay per use","paid",0,"https://fal.ai"],
+["Images and media generation","Stability AI","Stable Diffusion image models","Credits, pay per image","paid",1,"https://platform.stability.ai"],
+["Images and media generation","remove.bg","Background removal","Free low-res previews; credits for full size","credit",1,"https://www.remove.bg/api"],
+
+["Content (CMS)","Sanity","Structured content with a real-time studio","Free plan, about 20 seats per one listing","free",1,"https://www.sanity.io"],
+["Content (CMS)","Contentful","Enterprise headless CMS","Free plan: 2 members, about 100k API calls/month","free",1,"https://www.contentful.com"],
+["Content (CMS)","Strapi","Open-source headless CMS","Free; self-host","oss",0,"https://strapi.io"],
+["Content (CMS)","Payload","Open-source TypeScript CMS inside Next.js","Free; self-host","oss",0,"https://payloadcms.com"],
+["Content (CMS)","Directus","Open-source data platform and CMS over SQL","Free self-host","oss",0,"https://directus.io"],
+["Content (CMS)","Hygraph","GraphQL headless CMS","Hobby plan free forever","free",0,"https://hygraph.com"],
+["Content (CMS)","Prismic","Page-builder headless CMS","Free plan","free",1,"https://prismic.io"],
+["Content (CMS)","Storyblok","Visual editor headless CMS","Free plan","free",1,"https://www.storyblok.com"],
+["Content (CMS)","Decap CMS","Git-based CMS for static sites","Free","oss",0,"https://decapcms.org"],
+
+["Security and bot protection","Cloudflare Turnstile","Privacy-friendly CAPTCHA replacement","Free; current terms not confirmed in this search","free",1,"https://www.cloudflare.com/products/turnstile"],
+["Security and bot protection","hCaptcha","CAPTCHA and bot detection","Free tier","free",1,"https://www.hcaptcha.com"],
+["Security and bot protection","Google reCAPTCHA","Bot detection","Free tier with monthly cap","free",1,"https://developers.google.com/recaptcha"],
+["Security and bot protection","Have I Been Pwned Passwords","Check if a password appeared in breaches (k-anonymity)","Free, no key","nokey",0,"https://haveibeenpwned.com/API/v3#PwnedPasswords"],
+["Security and bot protection","Arcjet","Rate limiting, bot and email validation in code","Free tier","free",1,"https://arcjet.com"],
+["Security and bot protection","OSV.dev","Open-source vulnerability database API","Free, no key","nokey",0,"https://osv.dev"],
+["Security and bot protection","Let's Encrypt","Free TLS certificates","Free","free",0,"https://letsencrypt.org"],
+
+["Jobs, queues and automation","Upstash QStash","HTTP message queue and cron","Free tier","free",1,"https://upstash.com/docs/qstash"],
+["Jobs, queues and automation","Inngest","Durable background jobs and workflows","Free tier","free",1,"https://www.inngest.com"],
+["Jobs, queues and automation","Trigger.dev","Background jobs in TypeScript","Free tier; open source","oss",1,"https://trigger.dev"],
+["Jobs, queues and automation","Cloudflare Queues and Cron Triggers","Queues and scheduled jobs on Workers","Included with Workers plans","free",1,"https://developers.cloudflare.com/queues"],
+["Jobs, queues and automation","GitHub Actions","CI/CD and scheduled workflows","Free for public repos; monthly minutes for private","free",0,"https://github.com/features/actions"],
+["Jobs, queues and automation","n8n","Workflow automation with 400+ integrations","Free self-host","oss",0,"https://n8n.io"],
+["Jobs, queues and automation","Temporal","Durable workflow engine","Free self-host","oss",0,"https://temporal.io"],
+
+["Developer and code APIs","GitHub REST / GraphQL API","Repos, issues, PRs, actions","Free; 5,000 requests/hour with a token","free",0,"https://docs.github.com/en/rest"],
+["Developer and code APIs","GitLab API","Repos, CI, issues","Free","free",0,"https://docs.gitlab.com/ee/api"],
+["Developer and code APIs","E2B","Secure cloud sandboxes for AI-generated code","Free starting credits","credit",1,"https://e2b.dev"],
+["Developer and code APIs","Judge0","Run code in 60+ languages","Self-host free; hosted plans","oss",0,"https://judge0.com"],
+["Developer and code APIs","Piston","Self-hosted code execution engine","Free","oss",0,"https://github.com/engineer-man/piston"],
+["Developer and code APIs","PyPI JSON API","Package metadata and versions","Free, no key","nokey",0,"https://docs.pypi.org/api/json"],
+["Developer and code APIs","npm registry API","Package metadata and downloads","Free, no key","nokey",0,"https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md"],
+["Developer and code APIs","deps.dev","Dependency graphs and security data","Free, no key","nokey",0,"https://deps.dev"],
+["Developer and code APIs","Cal.com API","Scheduling and booking","Open source; hosted free tier","oss",1,"https://cal.com"],
+["Developer and code APIs","Google Workspace APIs","Calendar, Gmail, Drive, Sheets","Free quotas with a Google Cloud project","free",0,"https://developers.google.com/workspace"],
+["Developer and code APIs","Notion API","Read and write Notion pages and databases","Free","free",0,"https://developers.notion.com"],
+["Developer and code APIs","Airtable API","Spreadsheet-database as a backend","Free plan with API limits","free",1,"https://airtable.com/developers"],
+["Developer and code APIs","GrowthBook","Feature flags and A/B testing","Free self-host; cloud free tier","oss",1,"https://www.growthbook.io"],
+["Developer and code APIs","Unleash","Open-source feature flags","Free self-host","oss",0,"https://www.getunleash.io"],
+
+["Free public data","Open-Meteo","Weather forecasts and history","Free for non-commercial use, no key","nokey",0,"https://open-meteo.com"],
+["Free public data","OpenWeatherMap","Weather API","Free tier with key","free",1,"https://openweathermap.org/api"],
+["Free public data","Frankfurter","Currency exchange rates (ECB)","Free, no key","nokey",0,"https://frankfurter.dev"],
+["Free public data","ExchangeRate-API","Currency conversion","Free tier with key","free",1,"https://www.exchangerate-api.com"],
+["Free public data","REST Countries","Country names, flags, currencies, languages","Free, no key","nokey",0,"https://restcountries.com"],
+["Free public data","Nager.Date","Public holidays for 100+ countries","Free, no key","nokey",0,"https://date.nager.at"],
+["Free public data","Wikimedia REST API","Wikipedia summaries, pages, media","Free, no key; set a User-Agent","nokey",0,"https://api.wikimedia.org"],
+["Free public data","Wikidata","Structured knowledge, SPARQL queries","Free, no key","nokey",0,"https://www.wikidata.org/wiki/Wikidata:Data_access"],
+["Free public data","OpenAlex","250M+ research papers, authors, citations","Free, no key","nokey",0,"https://openalex.org"],
+["Free public data","arXiv API","Preprint search and metadata","Free, no key","nokey",0,"https://info.arxiv.org/help/api"],
+["Free public data","Semantic Scholar API","Papers, citations, recommendations","Free; key for higher limits","free",0,"https://www.semanticscholar.org/product/api"],
+["Free public data","Crossref API","DOI metadata for scholarly works","Free, no key","nokey",0,"https://www.crossref.org/documentation/retrieve-metadata/rest-api"],
+["Free public data","Open Library API","Books, authors, covers","Free, no key","nokey",0,"https://openlibrary.org/developers/api"],
+["Free public data","NASA APIs","Space imagery and data","Free key (DEMO_KEY for testing)","free",0,"https://api.nasa.gov"],
+["Free public data","Hacker News API","Stories, comments, users","Free, no key","nokey",0,"https://github.com/HackerNews/API"],
+["Free public data","YouTube Data API","Search videos, channels, playlists","Free daily quota units","free",1,"https://developers.google.com/youtube/v3"],
+["Free public data","TMDB","Movies and TV metadata and images","Free key, non-commercial with attribution","free",1,"https://developer.themoviedb.org"],
+["Free public data","Spotify Web API","Music catalog and playback control","Free with app registration; some endpoints restricted","free",1,"https://developer.spotify.com"],
+["Free public data","CoinGecko","Crypto prices and market data","Free demo plan","free",1,"https://www.coingecko.com/en/api"],
+["Free public data","Alpha Vantage","Stock and forex data","Small free daily quota","free",1,"https://www.alphavantage.co"],
+["Free public data","World Bank API","Development indicators by country","Free, no key","nokey",0,"https://datahelpdesk.worldbank.org/knowledgebase/articles/889392"],
+["Free public data","data.gov.in","Indian government open datasets","Free key","free",0,"https://data.gov.in"],
+["Free public data","data.gov","US government open data","Free","nokey",0,"https://data.gov"],
+["Free public data","Open Food Facts","Food products, ingredients, nutrition","Free, no key","nokey",0,"https://world.openfoodfacts.org/data"],
+["Free public data","Open Trivia DB","Trivia questions","Free, no key","nokey",0,"https://opentdb.com"],
+
+["API directories","public-apis (GitHub)","Community list of 1,400+ free APIs","Free","nokey",0,"https://github.com/public-apis/public-apis"],
+["API directories","free-for.dev","Services with free tiers for developers","Free","nokey",0,"https://free-for.dev"],
+["API directories","awesome-free-llm-apis","Free LLM API providers and their limits","Free","nokey",0,"https://github.com/amardeeplakshkar/awesome-free-llm-apis"],
+["API directories","APIs.guru","OpenAPI definitions for thousands of APIs","Free","nokey",0,"https://apis.guru"],
+["API directories","RapidAPI Hub","Marketplace of third-party APIs","Free and paid listings","free",0,"https://rapidapi.com/hub"]
+];
+const SRC=[
+["OpenRouter: free LLM APIs compared","https://openrouter.ai/blog/tutorials/free-llm-apis-compared/"],
+["scriptrun.ai: free LLM API providers and catches","https://scriptrun.ai/blog/free-llm-api-providers-limits-and-real-catches"],
+["freellm.today: free tiers checked Nov 2026","https://freellm.today/"],
+["FreeInference.dev directory","https://freeinference.dev/"],
+["Neon vs Supabase free plan","https://neon.com/guides/neon-vs-supabase-free-plan"],
+["Database free tier comparison 2026","https://agentdeals.dev/database-free-tier-comparison-2026"],
+["Flavio Copes: hosting free tiers (Sep 2026)","https://flaviocopes.com/hosting-free-tiers/"],
+["Render: platforms with a real free tier","https://render.com/articles/platforms-with-a-real-free-tier-for-developers-in-2026"],
+["Nylas: email API free tiers compared","https://cli.nylas.com/guides/email-api-free-tiers-compared"],
+["Hackceleration: free transactional email","https://hackceleration.com/labs/free/transactional-email"],
+["Firecrawl: best free web search APIs","https://www.firecrawl.dev/blog/best-free-web-search-apis"],
+["DEV: Tavily vs Brave vs Exa","https://dev.to/build996/tavily-vs-brave-vs-exa-free-search-apis-for-ai-agents-59m1"],
+["Clerk pricing explained","https://clerk.com/articles/clerk-pricing-explained.md"],
+["Auth & identity comparison 2026","https://agentdeals.dev/auth-comparison-2026"],
+["Stripe vs Paddle vs Lemon Squeezy fees","https://dev.to/jettfu/stripe-vs-paddle-vs-lemon-squeezy-fee-comparison-2026-2c77"],
+["Polar vs Lemon Squeezy vs Creem","https://dev.to/devtoolpicks/polar-vs-lemon-squeezy-vs-creem-in-2026-which-mor-is-right-for-indie-hackers-506m"],
+["Cloudflare R2","https://www.cloudflare.com/en-gb/developer-platform/products/r2/"],
+["Free object storage tiers 2026","https://freetier.co/articles/free-object-storage-tiers-2026"],
+["apidog: free maps and geocoding APIs","https://apidog.com/blog/free-maps-api/"],
+["Woosmap: is Google Maps API free in 2026","https://www.woosmap.com/blog/is-google-maps-api-free"],
+["Sentry free plan 2026","https://costbench.com/software/developer-tools/sentry/free-plan/"],
+["PostHog free plan 2026","https://costbench.com/software/product-analytics/posthog/free-plan/"],
+["Free vector database tiers 2026","https://freetier.co/articles/free-vector-database-tiers-2026"],
+["Free speech-to-text credits 2026","https://www.getaiperks.com/en/ai/free-speech-to-text-credits"],
+["DEV: free text-to-speech APIs 2026","https://dev.to/build996/which-free-text-to-speech-api-should-you-use-in-2026-20dj"],
+["Hygraph: best free headless CMS","https://hygraph.com/blog/best-free-headless-cms"]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const CATS=[...new Set(D.map(r=>r[0]))];
+const h=window.claude?.hot;
+let st={q:"",cat:"",type:""};
+
+$("stack").innerHTML=STACK.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span><small>${esc(s[2])}</small></div>`).join("");
+$("src").innerHTML=SRC.map(s=>`<li><a href="${esc(s[1])}">${esc(s[0])}</a></li>`).join("");
+
+function match(r){
+  if(st.cat&&r[0]!==st.cat)return false;
+  if(st.type&&r[4]!==st.type)return false;
+  if(!st.q)return true;
+  const hay=(r.slice(0,4).join(" ")+" "+T[r[4]]).toLowerCase();
+  return st.q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
+}
+function chips(){
+  const n=(f)=>D.filter(f).length;
+  $("types").innerHTML=[["","All types"],...Object.entries(T)].map(([k,l])=>`<button data-type="${k}" aria-pressed="${st.type===k}">${esc(l)}<i>${k?n(r=>r[4]===k):D.length}</i></button>`).join("");
+  $("cats").innerHTML=[["","All categories"],...CATS.map(c=>[c,c])].map(([k,l])=>`<button data-cat="${esc(k)}" aria-pressed="${st.cat===k}">${esc(l)}<i>${k?n(r=>r[0]===k):D.length}</i></button>`).join("");
+}
+function render(){
+  const rows=D.filter(match);
+  $("count").textContent=`Showing ${rows.length} of ${D.length}`;
+  if(!rows.length){$("list").innerHTML=`<p class="empty">Nothing matches. Try fewer words or clear a filter.</p>`;return;}
+  let out="",last="";
+  for(const r of rows){
+    if(r[0]!==last){out+=`<h3 id="c-${CATS.indexOf(r[0])}">${esc(r[0])}</h3>`;last=r[0];}
+    out+=`<div class="row"><div><div class="n"><a href="${esc(r[6])}">${esc(r[1])}</a></div><span class="tag t-${r[4]}">${esc(T[r[4]])}</span>${r[5]?`<span class="v">Check pricing</span>`:""}</div><div><div class="ft">${esc(r[3])}</div><div class="d">${esc(r[2])}</div></div></div>`;
+  }
+  $("list").innerHTML=out;
+}
+function update(){chips();render();h?.snapshot?.(()=>st);}
+$("q").addEventListener("input",e=>{st.q=e.target.value.trim();update();});
+$("types").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.type=b.dataset.type;update();}});
+$("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.cat=b.dataset.cat;update();}});
+const start=d=>{if(d&&typeof d==="object"){st={q:d.q||"",cat:d.cat||"",type:d.type||""};$("q").value=st.q;}update();};
+h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
