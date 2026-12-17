@@ -48,6 +48,7 @@ const paths = {
   file:'M5 2h9l5 5v15H5zM14 2v6h5M9 13h6M9 17h4',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
   box:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
+  pencil:'M15 5l4 4M4 16 17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1z',
   pause:'M8 5v14M16 5v14', x:'M5 5l14 14M19 5 5 19'
 };
 function icon(name,size=18) {
@@ -72,6 +73,13 @@ if(query.has('token')){
 }
 const token=sessionStorage.getItem('agentfw_token')||'';
 let projects=[],multi=false,workspace='',page='overview',runId='',overview={runs:[],approvals:[]},data=null;
+let projectLabels=new Map(),canRename=false;
+const projectTitle=(folder=workspace)=>projectLabels.get(folder)||folder;
+function projectOption(folder){
+  const name=projectTitle(folder);
+  const duplicate=projects.some(p=>p!==folder&&projectTitle(p).toLowerCase()===name.toLowerCase());
+  return [folder,duplicate?name+' ('+folder+')':name];
+}
 let events=[], paused=false, epoch=0, loading=false, queryText='', category='', extras={}, toastTimer;
 const current=()=>overview.runs.find(r=>r.id===runId);
 const state=r=>r.stale?'stale':r.status;
@@ -99,22 +107,23 @@ function toast(text){
 }
 function frame(){
   const label=pages[page][0];
-  document.title=label+' · AgentFW';
-  set('workspace','<div class="select project">'+icon('box',19)+'<select aria-label="Workspace" id="project">'+
-      opts([...projects.map(p=>[p,p]),...(multi?[['+','+ New workspace']]:[])],workspace)+
-      '</select>'+icon('down',15)+'</div>');
+  document.title=[projectTitle(),label,'AgentFW'].filter(Boolean).join(' · ');
+  set('workspace','<div class="select project"><select aria-label="Project" title="'+h(projectTitle())+'" id="project">'+
+      opts([...projects.map(projectOption),...(multi?[['+','+ New project']]:[])],workspace)+
+      '</select>'+icon('down',15)+'</div>'+
+      (workspace&&canRename?button('rename',icon('pencil',16),'icon','','Rename project'):''));
   set('nav',groups.map(([title,...items])=>'<div class="navTitle">'+title+'</div>'+items.map(k=>{
     const [text,glyph]=pages[k];
     const count=k==='approvals'?overview.approvals.length:k==='runs'?overview.runs.filter(running).length:0;
     return button('nav',icon(glyph)+text+(count?'<b>'+count+'</b>':''),page===k?'active':'',k);
   }).join('')).join(''));
   set('sidebarFoot',icon('system')+'<span><strong>Local session</strong><small>'+h(overview.sandbox==='docker'?'Docker sandbox':'Local sandbox')+'</small></span>');
-  set('breadcrumb',button('menu',icon('panel',19),'icon','','Toggle sidebar')+'<div class="divider"></div><span class="crumb">'+h(workspace||'Workspace')+'</span>'+icon('right',14)+'<b>'+label+'</b>');
+  set('breadcrumb',button('menu',icon('panel',19),'icon','','Toggle sidebar')+'<div class="divider"></div><span class="crumb" title="'+h(workspace)+'">'+h(projectTitle()||'Workspace')+'</span>'+icon('right',14)+'<b>'+label+'</b>');
   set('actions',button('refresh',icon('refresh'),'icon','','Refresh dashboard')+button('theme',icon(document.documentElement.dataset.theme==='dark'?'sun':'moon'),'icon','','Switch color theme'));
   const picker=overview.runs.length && ['overview','tasks','activity','usage','plan'].includes(page)?
     '<div class="select">'+icon('layers',16)+'<select aria-label="Select run" id="runPick">'+opts(overview.runs.map(r=>[r.id,'Run #'+r.number+' · '+dateTime(r.created_at)]),runId)+'</select>'+icon('down',15)+'</div>':'';
   set('heading','<h1>'+label+'</h1><div class="inline buttons">'+picker+
-      (workspace?button('new',icon('plus',17)+'New run','primary'):multi?button('create','New workspace','primary'):'')+'</div>');
+      (workspace?button('new',icon('plus',17)+'New run','primary'):multi?button('create','New project','primary'):'')+'</div>');
   const r=current();
   let banner='';
   if(overview.approvals.length && page!=='approvals'){
@@ -350,7 +359,7 @@ function codePage(){
 }
 function systemPage(){
   const env=extras.env;
-  return panel('Runtime','<div class="pad">'+textGroup('Workspace',workspace)+textGroup('Provider',overview.provider)+textGroup('Sandbox',overview.sandbox)+textGroup('Worker limit',String(overview.workers))+textGroup('NIM requests per minute',String(overview.rpm))+
+  return panel('Runtime','<div class="pad">'+textGroup('Project',projectTitle())+textGroup('Workspace folder',workspace)+textGroup('Provider',overview.provider)+textGroup('Sandbox',overview.sandbox)+textGroup('Worker limit',String(overview.workers))+textGroup('NIM requests per minute',String(overview.rpm))+
     '<details><summary>Environment snapshot</summary>'+pretty(env)+'</details></div>',button('models','Check NIM models','outline'))+
     panel('Registered tools',table(['Tool','Permissions','Side effect','Status'],extras.tools.map(t=>'<tr><td>'+h(t.ref)+'</td><td>'+h(t.permissions.join(', '))+'</td><td>'+h(t.side_effect)+'</td><td>'+badge(t.status)+'</td></tr>')));
 }
@@ -358,7 +367,7 @@ function render(){
   frame();
   if(!['tasks','activity','files'].includes(page))set('filters','');
   if(!workspace){
-    set('page',panel('Getting started',empty('Create a workspace to keep your files and runs together.','folder')));
+    set('page',panel('Getting started',empty('Create a project to keep your files and runs together.','folder')));
     return;
   }
   if(!data && ['overview','plan','tasks','usage','activity'].includes(page)){
@@ -395,7 +404,7 @@ function newRun(r){
     '<label>Parallel workers<input id="workers" type="number" min="1" max="16" value="'+overview.workers+'" required></label></div>'+
     (overview.nim_models?'<div id="nimSettings"><label>NIM model<select id="nimModel">'+opts(models,r?r.model:overview.model)+'</select></label><p class="hint" id="modelHint"></p></div>':
       '<p class="hint">Restart the dashboard after active runs finish to enable model selection.</p>')+
-    '<p class="hint" id="runHint"></p><div class="spread"><span class="inline">'+icon('folder',16)+h(workspace)+'</span><button class="primary" '+(busy()?'disabled':'')+'>'+icon('play',16)+'Start run</button></div></form>');
+    '<p class="hint" id="runHint"></p><div class="spread"><span class="inline" title="'+h(workspace)+'">'+icon('folder',16)+h(projectOption(workspace)[1])+'</span><button class="primary" '+(busy()?'disabled':'')+'>'+icon('play',16)+'Start run</button></div></form>');
   providerHint();
 }
 function providerHint(){
@@ -416,8 +425,19 @@ function providerHint(){
     'This demo writes calc.py, test_calc.py and README.md in this workspace. Use an empty workspace to avoid replacing files.':
     'Agents can edit files and run commands using the '+overview.sandbox+' sandbox. '+($('provider').value==='ollama'?'Local inference requires Ollama.':'Hosted models may receive project context.');
 }
-function createDialog(){
-  dialog('New workspace','<form id="createProject"><label>Folder name<input id="projectName" required maxlength="63" placeholder="my-project"></label><p class="hint">Creates a separate project folder with its own files and run history.</p><button class="primary">Create workspace</button></form>');
+function suggestedFolder(){
+  const slug=$('projectName').value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-').slice(0,63).replace(/^-|-$/g,'')||'project';
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(slug)?slug+'-project':slug;
+}
+function createDialog(rename=false){
+  dialog(rename?'Rename project':'New project',
+    '<form id="'+(rename?'renameProject':'createProject')+'"><label>Project name<input id="projectName" required maxlength="80" placeholder="Customer Portal" value="'+h(rename?projectTitle():'')+'"></label>'+
+    (rename?'<p class="hint">Your folder <strong>'+h(workspace)+'</strong>, files and run history will stay in place.</p>':
+    '<label>Workspace folder<input id="projectFolder" maxlength="63" placeholder="customer-portal"></label><p class="hint">We suggest a folder from your project name. You can edit it before creating the project.</p>')+
+    '<button class="primary">'+(rename?'Save name':'Create project')+'</button></form>');
+  $('projectName').focus();
+  if(rename)$('projectName').select();
 }
 
 function report(err){
@@ -451,6 +471,7 @@ async function refresh(){
     if(version!==epoch)return;
     keys.forEach((k,i)=>extras[k]=extra[i]);
     overview=info;
+    if(info.project_name)projectLabels.set(workspace,info.project_name);
     runId=id||'';
     data=details;
     $('notice').textContent='';
@@ -493,6 +514,8 @@ function chooseProject(name){
 async function init(){
   const p=await api('projects');
   projects=p.projects;multi=p.multiple;
+  canRename=!!p.labels;
+  projectLabels=new Map(Object.entries(p.labels||{}));
   const prev=localStorage.getItem('agentfw_project');
   chooseProject(projects.includes(prev)?prev:projects[0]||'');
 }
@@ -516,6 +539,7 @@ async function handle(action,v){
     case 'again':return newRun(overview.runs.find(x=>x.id===v));
     case 'resume':await api('runs/'+v+'/resume',{});navigate('overview',v);return;
     case 'create':return createDialog();
+    case 'rename':return createDialog(true);
     case 'task':return taskDialog(v);
     case 'details':{
       const r=current(), settings=data.settings;
@@ -584,6 +608,7 @@ document.addEventListener('change',e=>{
   if(id==='provider'||id==='nimModel')providerHint();
 });
 document.addEventListener('input',e=>{
+  if(e.target.id==='projectName'&&$('projectFolder'))$('projectFolder').placeholder=suggestedFolder();
   if(e.target.id==='filter'){queryText=e.target.value;render()}
 });
 document.addEventListener('submit',async e=>{
@@ -597,8 +622,14 @@ document.addEventListener('submit',async e=>{
         model:provider==='nim'?$('nimModel')?.value:undefined});
       navigate('overview',res.run_id);
     }else if(e.target.id==='createProject'){
-      const res=await api('projects',{name:$('projectName').value});
+      const res=await api('projects',{name:$('projectFolder').value.trim()||suggestedFolder(),display_name:$('projectName').value.trim()});
+      projectLabels.set(res.project,res.display_name||res.project);
       projects.unshift(res.project);chooseProject(res.project);
+    }else if(e.target.id==='renameProject'){
+      const folder=workspace;
+      const res=await api('projects/rename',{name:$('projectName').value.trim()});
+      projectLabels.set(folder,res.display_name);
+      $('modal').close();render();toast('Project renamed');
     }else if(e.target.id==='impact'){
       const r=await api('impact?symbol='+encodeURIComponent($('symbol').value));
       set('result',pretty(r));

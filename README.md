@@ -20,6 +20,7 @@ python -m agentfw -w ./myproject serve
 
 The first command lists immediate child folders with an AgentFW database and lets you create new workspaces. The second limits the dashboard to one folder. To try the offline calculator demo without overwriting existing files, create an empty workspace and select **New run → Offline calculator demo**.
 
+- **Project names** appear in the sidebar and browser tab. Choose **+ New project** in the project selector, enter a name and optionally edit the suggested folder. Click the pencil beside the selector to rename a project. The name is saved locally, and the folder, files and run history stay in place. Projects with matching names show their folders in the selector.
 - **Dashboard** tracks the selected run. Each sparkline shows counts in twelve equal intervals. The stage times reflect the latest recorded events. Older runs may have fewer stages.
 - **Runs** lists history. A stale label means an unfinished run has had no events for ten minutes and this server has no active worker for it. Check other sessions before resuming.
 - **Tasks** opens attempt history, dependencies, evidence and tool calls. **Activity** supports search, issue filters and pausing the feed. Pausing the feed leaves execution running.

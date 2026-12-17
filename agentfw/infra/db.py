@@ -77,6 +77,8 @@ MIGRATIONS: list[str] = [
     CREATE TABLE coordination(run_id TEXT PRIMARY KEY REFERENCES runs(id),
         research TEXT, plan TEXT, supervisor TEXT, guidance TEXT);
     """,
+    # Dashboard labels are independent of workspace paths and configured names.
+    "ALTER TABLE projects ADD COLUMN display_name TEXT;",
 ]
 
 

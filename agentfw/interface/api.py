@@ -20,7 +20,9 @@ import asyncio
 import json
 import re
 import secrets
+import sqlite3
 import threading
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -35,6 +37,33 @@ from . import dashboard
 UI_FILE = Path(__file__).with_name("ui") / "index.html"
 
 
+def _project_name(value):
+    if not isinstance(value, str) or not 1 <= len(value.strip()) <= 80 or not value.isprintable():
+        raise ValueError("Enter a project name using 1 to 80 printable characters.")
+    return value.strip()
+
+
+def _label(row, folder):
+    if row:
+        if "display_name" in row.keys() and row["display_name"]:
+            return row["display_name"]
+        if row["name"] and row["name"] != "default":
+            return row["name"]
+    return folder
+
+
+def _stored_label(path):
+    """List unopened workspaces without starting agents or migrating their databases."""
+    uri = (path / ".agentfw" / "state.db").as_uri() + "?mode=ro"
+    try:
+        with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM projects WHERE workspace=? COLLATE NOCASE", (str(path),)).fetchone()
+            return _label(row, path.name)
+    except sqlite3.Error:
+        return path.name
+
+
 class App:
     """Shared state for the server: one read-side orchestrator plus background run threads."""
 
@@ -44,6 +73,16 @@ class App:
         self.reader = Orchestrator(Config.load(workspace), providers=[])
         self.active: dict[str, threading.Thread] = {}
         self.lock = threading.Lock()
+
+    @property
+    def project_name(self):
+        row = self.reader.db.one("SELECT * FROM projects WHERE id=?", (self.reader.project_id,))
+        return _label(row, self.reader.cfg.workspace.name)
+
+    def rename(self, name):
+        name = _project_name(name)
+        self.reader.db.execute("UPDATE projects SET display_name=? WHERE id=?", (name, self.reader.project_id))
+        return name
 
     def start_run(self, objective: str, provider: str | None, run_id: str | None = None,
                   workers: int | None = None, model: str | None = None) -> str:
@@ -132,15 +171,20 @@ class Projects:
                 self.apps[name] = App(str(self.paths[name]))
             return self.apps[name]
 
-    def create(self, name):
-        if (not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9 _-]{0,62}", name)
+    def create(self, name, display_name=None):
+        if display_name is not None:
+            display_name = _project_name(display_name)
+        if (not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9 _-]{0,62}", name)
                 or Path(name).is_reserved()):
             raise ValueError("Use up to 63 letters, digits, spaces, hyphens or underscores.")
         with self.lock:
             path = self.root / name
             path.mkdir()
             self.paths[name] = path
-        return self.get(name)
+        app = self.get(name)
+        if display_name:
+            app.rename(display_name)
+        return app
 
     def close(self):
         for app in self.apps.values():
@@ -196,14 +240,17 @@ def make_handler(server: App | Projects, token: str, port: int):
                             names = list(server.paths)
                         names.sort(key=lambda name: (server.paths[name] / ".agentfw" / "state.db").stat().st_mtime,
                                    reverse=True)
+                        labels = {name: _stored_label(server.paths[name]) for name in names}
                     else:
                         names = [server.reader.cfg.workspace.name]
-                    return self._send(200, {"projects": names, "multiple": multiple})
+                        labels = {names[0]: server.project_name}
+                    return self._send(200, {"projects": names, "multiple": multiple, "labels": labels})
                 app = server.get(self.project()) if multiple else server
                 o = app.reader
                 if r == ["dashboard"]:
                     models = dict.fromkeys((*SHARED_MODELS, *NIM_PREFERRED))
                     return self._send(200, {"runs": dashboard.run_list(app), "approvals": o.pending_approvals(),
+                                            "project_name": app.project_name,
                                             "provider": o.cfg.provider, "workers": o.cfg.max_workers,
                                             "model": canonical_model(o.cfg.model or ""),
                                             "nim_models": [m for m in models if nim_configured(m)],
@@ -292,10 +339,14 @@ def make_handler(server: App | Projects, token: str, port: int):
             r = parts[1:]
             try:
                 if multiple and r == ["projects"]:
-                    name = str(body.get("name", "")).strip()
-                    server.create(name)
-                    return self._send(201, {"project": name})
+                    name = body.get("name", "")
+                    if isinstance(name, str):
+                        name = name.strip()
+                    app = server.create(name, body.get("display_name"))
+                    return self._send(201, {"project": name, "display_name": app.project_name})
                 app = server.get(self.project()) if multiple else server
+                if r == ["projects", "rename"]:
+                    return self._send(200, {"display_name": app.rename(body.get("name"))})
                 o = app.reader
                 resume = len(r) == 3 and r[0] == "runs" and r[2] == "resume"
                 if r == ["runs"] or resume:

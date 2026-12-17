@@ -49,6 +49,34 @@ class DashboardTests(unittest.TestCase):
             t.join(timeout=30)
             self.assertFalse(t.is_alive())
 
+    def test_project_labels_survive_restart_without_moving_files_or_history(self):
+        folder = self.root / "first"
+        (folder / "notes.txt").write_text("keep")
+        rid = self.app.reader.queue_run(OBJECTIVE, self.app.reader.cfg)
+        self.assertEqual(self.request("projects")["labels"], {"first": "first"})
+        label = 'Build & Ship "v2" 🚀'
+        created = self.request("projects", {"name": "second", "display_name": label}, expected=201)
+        self.assertEqual(created, {"project": "second", "display_name": label})
+        self.request("projects/rename", {"name": "  " + label + "  "})
+        self.assertEqual(self.request("projects")["labels"], {"first": label, "second": label})
+        self.request("projects/rename", {"name": "Personal"})
+        self.assertEqual(self.request("dashboard", project="second")["project_name"], label)
+        self.assertEqual(self.request("dashboard")["runs"][0]["id"], rid)
+        self.assertEqual(self.request("file?path=notes.txt")["text"], "keep")
+        reopened = Projects(self.root)
+        self.addCleanup(reopened.close)
+        self.assertEqual(reopened.get("first").project_name, "Personal")
+        self.assertEqual(reopened.get("second").project_name, label)
+        self.assertEqual(reopened.get("first").reader.project_id, self.app.reader.project_id)
+
+    def test_project_name_validation(self):
+        for bad in ["", "  ", "a\nb", "x" * 81, 42, []]:
+            self.request("projects/rename", {"name": bad}, expected=400)
+            self.request("projects", {"name": "unused", "display_name": bad}, expected=400)
+        self.assertFalse((self.root / "unused").exists())
+        self.request("projects/rename", {"name": "Other"}, project="unknown", expected=404)
+        self.assertEqual(self.request("dashboard")["project_name"], "first")
+
     def test_projects_are_scoped(self):
         self.request("projects", {"name": "../escape"}, expected=400)
         self.request("projects", {"name": "second"}, expected=201)

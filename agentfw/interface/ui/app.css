@@ -44,14 +44,17 @@ small,.hint,time{font-size:12.5px;color:var(--muted);font-weight:400}
 #shell{margin-left:var(--side)}
 .brand{display:flex;align-items:center;gap:10px;height:70px;flex:none;font-size:21px;font-weight:700;letter-spacing:-.7px;padding-left:10px}
 .brand svg{width:31px;height:31px}
-#workspace{padding:9px 3px 0}
+#workspace{padding:9px 3px 0;display:flex;align-items:center;gap:4px}
 .project{width:100%}
 .select{position:relative;display:inline-flex;align-items:center;min-width:0;max-width:100%}
 .select svg{position:absolute;left:13px;color:var(--muted);pointer-events:none}
 .select svg:last-child{left:auto;right:11px}
 select,input,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0;padding:9px 12px;box-shadow:var(--shadow);font-size:13px}
 .select select{padding:0 35px 0 38px;height:39px;font-weight:550;appearance:none;width:100%;text-overflow:ellipsis;color:var(--text)}
-.project select{height:42px;font-size:14px;padding-left:41px}
+.project select{height:42px;font-size:14px;padding-left:11px}
+#createProject label+label{margin-top:14px}
+#launch .spread .inline{overflow-wrap:anywhere}
+#launch .spread button{flex:none}
 nav{padding-bottom:22px}
 .navTitle{margin:25px 12px 8px;font-size:10.5px;letter-spacing:1.15px;text-transform:uppercase;font-weight:650;color:var(--muted)}
 nav button{display:flex;gap:12px;width:100%;justify-content:flex-start;padding:10px 13px;color:var(--text);font-size:14px;border-radius:8px;margin:2px 0}
