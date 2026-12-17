@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from typing import Callable
 
-from .catalog import CATALOG, KIMI, LAGUNA, MINIMAX, NIM_PREFERRED, SHARED_MODELS, Profile, canonical_model
+from .catalog import CATALOG, KIMI, MINIMAX, NIM_PREFERRED, SHARED_MODELS, Profile, canonical_model
 from .streaming import read_completion
 
 from ..contracts.common import Usage
@@ -87,9 +87,10 @@ class OpenAICompatibleProvider:
         headers = self._headers(body.get("model"), body.get("stream", False))
         req = urllib.request.Request(self.base_url + path, data=json.dumps(body).encode(), headers=headers, method="POST")
         try:
+            deadline = time.monotonic() + self.timeout
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
                 if body.get("stream") and "application/json" not in r.headers.get("Content-Type", "").lower():
-                    return read_completion(r)
+                    return read_completion(r, deadline)
                 return json.loads(r.read())
         except urllib.error.HTTPError as e:
             msg = e.read().decode("utf-8", "replace")[:500]

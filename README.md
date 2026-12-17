@@ -42,10 +42,11 @@ skill and improvement ideas are proposed.
 
 ### With a real model
 
-Put your key in `.env` (next to the `agentfw` folder; it's in `.gitignore`):
+Set either or both NVIDIA credentials in the ignored `.env` beside the `agentfw` folder. Restart the dashboard after saving changes.
 
 ```
-NVIDIA_API_KEY=nvapi-...
+MINMAX_API_KEY=paste-your-shared-key-here
+NVIDIA_API_KEY=paste-your-general-key-here
 ```
 
 ```powershell
@@ -53,6 +54,12 @@ python -m agentfw models                                     # which NIM models 
 python -m agentfw -w ./myproject run "Write slugify.py with a slugify(text) function and unittest tests" --provider nim
 python -m agentfw -w ./myproject serve                       # web UI in your browser
 ```
+
+`MINMAX_API_KEY` applies to `moonshotai/kimi-k3.1-pro`, `minimaxai/minimax-m3.1-flash` and `poolside/laguna-xs-2.1`. With only that key configured, the hosted chat pool contains just these models. `NVIDIA_API_KEY` covers the remaining catalog and optional NIM embeddings. It also covers the three models when `MINMAX_API_KEY` is absent. The framework checks the key for each selected model and keeps a shared request budget.
+
+In **New run → NVIDIA NIM**, keep **Automatic routing by task** for fallback or select one model for all roles. **System → Check NIM models** shows the associated environment variable and catalog status. Catalog presence does not guarantee capacity. CLI pins also accept `--model kimi-k3.1-pro`, `--model minimax-m3.1-flash`, or `--model laguna-xs-2.1`.
+
+These three profiles request streamed completions with usage. The gateway assembles the response before agents parse actions. Kimi uses low reasoning effort. Worker requests use the model sampling defaults, including temperature 1 and top-p 0.95 for MiniMax and Laguna. Programmatic callers can supply HTTPS images with `ChatMessage("user", "Describe this", image_urls=(url,))`. The gateway filters out text-only providers.
 
 ### Supervised builds
 
@@ -75,7 +82,7 @@ The CLI and event log show each selected model. `status` includes the research, 
 
 | Work | Preferred route when available |
 |---|---|
-| Requirements, gap identification, small edits | Local Ollama, then Nemotron Bolt or MiniMax Flash |
+| Requirements, gap identification, small edits | Local Ollama, then MiniMax Flash or Nemotron Bolt |
 | Research synthesis | Nemotron Lightning, GLM Flash, Nano Omni |
 | Architecture and task planning | Nemotron Ultra, Kimi K3.1 Pro, then other reasoning models |
 | Plan and code review | Nemotron Super VL, then other reasoning models |

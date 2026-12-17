@@ -233,8 +233,13 @@ class ModelGateway:
 
     async def complete_json(self, req: ModelRequest, *, run_id: str | None = None) -> tuple[Any, ModelResponse]:
         resp = await self.complete(req, run_id=run_id)
-        cap = max((s.max_output_tokens for _, s in self.models()), default=req.max_output_tokens)
-        while resp.finish_reason == "length" and req.max_output_tokens < cap:
+        limits = {s.model_id: s.max_output_tokens for _, s in self.models()}
+        while resp.finish_reason == "length":
+            # A different model's larger budget cannot expand this model's output.
+            cap = limits.get(resp.model_id, req.max_output_tokens)
+            if req.max_output_tokens >= cap:
+                raise InvalidResponse(f"{resp.model_id} reply truncated at {cap} tokens. "
+                                      "Shrink the request or select a model with a larger output limit.")
             # Cut off by the token limit (reasoning models spend much of it thinking): retry with
             # more room. Asking a truncated reply to "repair" itself only truncates again.
             req = replace(req, max_output_tokens=min(cap, req.max_output_tokens * 2), cacheable=False)
@@ -244,9 +249,6 @@ class ModelGateway:
             prev = resp
             resp = await self.complete(req, run_id=run_id)
             resp = replace(resp, usage=prev.usage + resp.usage)
-        if resp.finish_reason == "length":
-            raise InvalidResponse(f"reply truncated at {req.max_output_tokens} tokens; raise the model's "
-                                  f"max_output_tokens or shrink the request")
         try:
             return extract_json(resp.content), resp
         except InvalidResponse:

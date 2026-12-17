@@ -28,6 +28,8 @@ from urllib.parse import parse_qs, urlparse
 from ..infra.config import Config
 from ..infra.events import redact
 from ..contracts.common import utcnow
+from ..models.catalog import CATALOG, NIM_PREFERRED, SHARED_MODELS, canonical_model
+from ..models.providers import nim_configured, nim_key_env
 from . import dashboard
 
 UI_FILE = Path(__file__).with_name("ui") / "index.html"
@@ -44,7 +46,7 @@ class App:
         self.lock = threading.Lock()
 
     def start_run(self, objective: str, provider: str | None, run_id: str | None = None,
-                  workers: int | None = None) -> str:
+                  workers: int | None = None, model: str | None = None) -> str:
         from ..control.orchestrator import Orchestrator
 
         def work():
@@ -73,7 +75,7 @@ class App:
                     raise ValueError("This run cannot be resumed.")
                 saved = json.loads(row["config"])
             cfg = Config.load(self.workspace, provider=provider or saved.get("provider"),
-                              max_workers=workers or saved.get("max_workers"), model=saved.get("model"))
+                              max_workers=workers or saved.get("max_workers"), model=saved.get("model", model))
             key = run_id or self.reader.queue_run(objective, cfg)
             thread = threading.Thread(target=work, daemon=True)
             self.active[key] = thread
@@ -200,8 +202,11 @@ def make_handler(server: App | Projects, token: str, port: int):
                 app = server.get(self.project()) if multiple else server
                 o = app.reader
                 if r == ["dashboard"]:
+                    models = dict.fromkeys((*SHARED_MODELS, *NIM_PREFERRED))
                     return self._send(200, {"runs": dashboard.run_list(app), "approvals": o.pending_approvals(),
                                             "provider": o.cfg.provider, "workers": o.cfg.max_workers,
+                                            "model": canonical_model(o.cfg.model or ""),
+                                            "nim_models": [m for m in models if nim_configured(m)],
                                             "sandbox": o.cfg.sandbox, "rpm": o.cfg.nim_rpm})
                 if r == ["usage"]:
                     return self._send(200, dashboard.usage(o.db))
@@ -249,11 +254,11 @@ def make_handler(server: App | Projects, token: str, port: int):
                     env.pop("python_packages", None)
                     return self._send(200, env)
                 if r == ["models"]:
-                    from ..models.catalog import CATALOG, NIM_PREFERRED
                     from ..models.providers import nim_catalogue
                     cat = nim_catalogue(5)
                     return self._send(200, {"preferred": [
-                        {"id": m, "tier": CATALOG[m].tier, "available": m in cat if cat is not None else None}
+                        {"id": m, "tier": CATALOG[m].tier, "available": m in cat if cat is not None else None,
+                         "credential": nim_key_env(m) if nim_configured(m) else None}
                         for m in NIM_PREFERRED]})
                 self._send(404, {"error": "not found"})
             except ValueError as e:
@@ -302,7 +307,14 @@ def make_handler(server: App | Projects, token: str, port: int):
                         raise ValueError("Unknown provider.")
                     if workers is not None and (type(workers) is not int or not 1 <= workers <= 16):
                         raise ValueError("Select 1 to 16 workers.")
-                    rid = app.start_run(obj, provider, r[1] if resume else None, workers)
+                    model = body.get("model")
+                    if model is not None:
+                        if resume or provider != "nim" or not isinstance(model, str):
+                            raise ValueError("Select a model when starting a new NVIDIA NIM run.")
+                        model = canonical_model(model)
+                        if model and (model not in NIM_PREFERRED or not nim_configured(model)):
+                            raise ValueError("Select a supported NIM chat model with a configured key.")
+                    rid = app.start_run(obj, provider, r[1] if resume else None, workers, model)
                     return self._send(202, {"run_id": rid, "resumed" if resume else "started": True})
             except KeyError:
                 return self._send(404, {"error": "Unknown project."})

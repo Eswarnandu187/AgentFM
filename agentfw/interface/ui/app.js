@@ -388,21 +388,30 @@ function taskDialog(id){
     '<h3>Verification</h3>'+checks(data.checks.filter(x=>x.task_id===id))+'<h3>Tool calls</h3>'+toolTable(toolRows));
 }
 function newRun(r){
+  const models=[['','Automatic routing by task'],...(overview.nim_models||[]).map(id=>[id,id])];
   const providers=[['auto','Automatic routing'],['nim','NVIDIA NIM'],['ollama','Ollama · local'],['demo','Offline calculator demo']];
   dialog(r?'Run again':'New run','<form id="launch"><label>Objective<textarea id="goal" required minlength="5" rows="5" placeholder="What should the agents build or change?">'+h(r?.objective)+'</textarea></label>'+
     '<div class="pair"><label>Provider<select id="provider">'+opts(providers,r?.provider||overview.provider)+'</select></label>'+
     '<label>Parallel workers<input id="workers" type="number" min="1" max="16" value="'+overview.workers+'" required></label></div>'+
+    (overview.nim_models?'<div id="nimSettings"><label>NIM model<select id="nimModel">'+opts(models,r?r.model:overview.model)+'</select></label><p class="hint" id="modelHint"></p></div>':
+      '<p class="hint">Restart the dashboard after active runs finish to enable model selection.</p>')+
     '<p class="hint" id="runHint"></p><div class="spread"><span class="inline">'+icon('folder',16)+h(workspace)+'</span><button class="primary" '+(busy()?'disabled':'')+'>'+icon('play',16)+'Start run</button></div></form>');
   providerHint();
 }
 function providerHint(){
   const demo=$('provider').value==='demo';
+  if($('nimSettings')){
+    $('nimSettings').hidden=$('provider').value!=='nim';
+    $('modelHint').textContent=!overview.nim_models.length?'Set MINMAX_API_KEY or NVIDIA_API_KEY in .env and restart the dashboard.':
+      $('nimModel').value?'Every role will use this model. Fallback is disabled.':'Agents can switch models when a request fails.';
+  }
   const goal=$('goal');
   if(demo && !goal.readOnly){
     goal.dataset.previous=goal.value;
     goal.value='Build a small calculator module with add and divide functions, where divide raises ValueError on division by zero, with unit tests and a README.';
   }else if(!demo && goal.readOnly)goal.value=goal.dataset.previous||'';
   goal.readOnly=demo;
+  $('launch').querySelector('button[type=submit],button.primary').disabled=busy()||($('provider').value==='nim'&&overview.nim_models?.length===0);
   $('runHint').textContent=busy()?'Wait for the current workspace run to finish.':demo?
     'This demo writes calc.py, test_calc.py and README.md in this workspace. Use an empty workspace to avoid replacing files.':
     'Agents can edit files and run commands using the '+overview.sandbox+' sandbox. '+($('provider').value==='ollama'?'Local inference requires Ollama.':'Hosted models may receive project context.');
@@ -512,7 +521,7 @@ async function handle(action,v){
       const r=current(), settings=data.settings;
       return dialog('Run #'+r.number,'<div class="inline">'+badge(state(r))+'<code>'+h(r.id)+'</code></div>'+
         textGroup('Objective',r.objective)+textGroup('Started',dateTime(r.created_at))+textGroup('Finished',dateTime(r.finished_at))+
-        textGroup('Provider',settings.provider)+textGroup('Supervisor',data.coordination.supervisor)+textGroup('Guidance',data.coordination.guidance)+
+        textGroup('Provider',settings.provider)+textGroup('Pinned model',settings.model)+textGroup('Supervisor',data.coordination.supervisor)+textGroup('Guidance',data.coordination.guidance)+
         textGroup('Outcome',parse(data.outcome).reason)+pretty(data.metrics)+'<div class="spread">'+link('plan','Research & plan')+runAction(r)+'</div>');
     }
     case 'event':{
@@ -554,7 +563,7 @@ async function handle(action,v){
       dialog('NIM catalog','Checking availability…');
       const m=await api('models');
       if($('modal').open && $('dialogTitle').textContent==='NIM catalog')
-        dialog('NIM catalog',table(['Model','Tier','Status'],m.preferred.map(r=>'<tr><td>'+h(r.id)+'</td><td>'+h(r.tier)+'</td><td>'+badge(r.available===null?'unknown':r.available?'available':'absent')+'</td></tr>')));
+        dialog('NIM catalog',table(['Model','Tier','Credential','Catalog'],m.preferred.map(r=>'<tr><td>'+h(r.id)+'</td><td>'+h(r.tier)+'</td><td>'+h(r.credential===undefined?'Restart to check':r.credential||'Unset')+'</td><td>'+badge(r.available===null?'unknown':r.available?'available':'absent')+'</td></tr>')));
     }
   }
 }
@@ -572,7 +581,7 @@ document.addEventListener('change',e=>{
   if(id==='project'){
     if(value==='+'){e.target.value=workspace;createDialog()}else chooseProject(value);
   }
-  if(id==='provider')providerHint();
+  if(id==='provider'||id==='nimModel')providerHint();
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='filter'){queryText=e.target.value;render()}
@@ -583,7 +592,9 @@ document.addEventListener('submit',async e=>{
   if(submit)submit.disabled=true;
   try{
     if(e.target.id==='launch'){
-      const res=await api('runs',{objective:$('goal').value.trim(),provider:$('provider').value,workers:Number($('workers').value)});
+      const provider=$('provider').value;
+      const res=await api('runs',{objective:$('goal').value.trim(),provider,workers:Number($('workers').value),
+        model:provider==='nim'?$('nimModel')?.value:undefined});
       navigate('overview',res.run_id);
     }else if(e.target.id==='createProject'){
       const res=await api('projects',{name:$('projectName').value});

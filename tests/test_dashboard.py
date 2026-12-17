@@ -1,5 +1,6 @@
 """Authenticated dashboard API, multi-project isolation and run telemetry."""
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -60,6 +61,25 @@ class DashboardTests(unittest.TestCase):
         self.request("file?path=.ENV", expected=403)
         self.request("runs", {"objective": OBJECTIVE, "workers": -1}, expected=400)
         self.request("approvals/test", {"approve": "false"}, expected=400)
+
+    @patch.dict(os.environ, {"MINMAX_API_KEY": "private-test-value"}, clear=True)
+    @patch("agentfw.models.providers.nim_catalogue", return_value=["moonshotai/kimi-k3.1-pro"])
+    def test_nim_model_selection(self, _):
+        models = self.request("dashboard")["nim_models"]
+        self.assertEqual(len(models), 3)
+        catalog = self.request("models")["preferred"]
+        self.assertNotIn("private-test-value", json.dumps(catalog))
+        self.assertEqual({m["id"] for m in catalog if m["credential"] == "MINMAX_API_KEY"}, set(models))
+        payload = {"objective": OBJECTIVE, "provider": "nim"}
+        for invalid in ["nvidia/nemotron-3-ultra-550b-a55b", "unknown", []]:
+            self.request("runs", dict(payload, model=invalid), expected=400)
+        with patch("agentfw.control.orchestrator.providers_from_config", side_effect=RuntimeError("offline")):
+            rid = self.request("runs", dict(payload, model="kimi-k3.1-pro"), expected=202)["run_id"]
+            self.wait_for_worker()
+            self.assertEqual(self.request("dashboard")["runs"][0]["model"], "moonshotai/kimi-k3.1-pro")
+            self.request(f"runs/{rid}/resume", {}, expected=202)
+            self.wait_for_worker()
+        self.assertEqual(self.request(f"runs/{rid}/dashboard")["settings"]["model"], "moonshotai/kimi-k3.1-pro")
 
     def test_dashboard_matches_execution(self):
         with patch("agentfw.control.orchestrator.Orchestrator.scan_environment", return_value={}):

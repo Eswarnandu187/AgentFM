@@ -16,7 +16,7 @@ def run_list(app):
         SELECT r.id, r.objective, r.status, r.created_at, r.finished_at,
                (SELECT max(at) FROM events WHERE run_id=r.id) last_event,
                count(t.id) total, count(CASE WHEN t.state='done' THEN 1 END) done,
-               json_extract(r.config,'$.provider') provider
+               json_extract(r.config,'$.provider') provider, json_extract(r.config,'$.model') model
         FROM runs r LEFT JOIN tasks t ON t.run_id=r.id
         GROUP BY r.id ORDER BY r.created_at DESC
     """)

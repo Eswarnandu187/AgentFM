@@ -1,14 +1,17 @@
 """Assemble NVIDIA's OpenAI-compatible stream before parsing an agent action."""
 import json
+import time
 from typing import Iterable
 
 from ..contracts.model import ModelUnavailable, RateLimited
 
 
-def read_completion(lines: Iterable[bytes]) -> dict:
+def read_completion(lines: Iterable[bytes], deadline: float | None = None) -> dict:
     content, tools, usage = [], {}, {}
     finish = None
     for line in lines:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise ModelUnavailable("NIM completion stream timed out")
         if not line.startswith(b"data:"):
             continue
         data = line[5:].strip()
@@ -32,6 +35,8 @@ def read_completion(lines: Iterable[bytes]) -> dict:
                 if delta.get("content"):
                     content.append(delta["content"])
                 for piece in delta.get("tool_calls") or ():
+                    if not isinstance(piece["index"], int):
+                        raise ModelUnavailable("Invalid streamed tool index")
                     tool = tools.setdefault(piece["index"], {"function": {"name": "", "arguments": ""}})
                     for field in ("id", "type"):
                         if piece.get(field):
